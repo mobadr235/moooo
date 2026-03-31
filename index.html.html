@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Control Pro - TEAM NUMBER 1</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --neon-blue: #00f2ff; 
+            --glass-bg: rgba(10, 25, 41, 0.85);
+            --border-glow: rgba(0, 242, 255, 0.4);
+            --accent-font: 'Orbitron', sans-serif;
+        }
+
+        body { margin: 0; background: #000; color: var(--neon-blue); font-family: 'Segoe UI', sans-serif; overflow: hidden; }
+
+        #brand-container {
+            position: absolute; top: 25px; left: 25px; z-index: 100;
+            display: flex; flex-direction: column; align-items: center;
+            background: var(--glass-bg); padding: 20px; border-radius: 15px;
+            border: 1px solid var(--border-glow); border-top: 2px solid rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(15px); box-shadow: 0 15px 35px rgba(0, 0, 0, 0.8);
+        }
+
+        .logo-svg { width: 60px; height: 60px; margin-bottom: 10px; filter: drop-shadow(0 0 5px var(--neon-blue)); }
+        .team-name { font-family: var(--accent-font); font-size: 1.2rem; font-weight: 900; letter-spacing: 2px; color: #fff; text-shadow: 0 0 15px var(--neon-blue); }
+        .team-slogan { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(255, 255, 255, 0.6); margin-top: 5px; font-family: var(--accent-font); }
+
+        #controls {
+            position: absolute; right: 25px; top: 25px; z-index: 100;
+            background: var(--glass-bg); padding: 20px; border: 1px solid var(--border-glow);
+            border-radius: 15px; width: 250px; backdrop-filter: blur(15px);
+        }
+
+        .input-group { margin-bottom: 12px; }
+        label { display: block; font-size: 0.65rem; margin-bottom: 4px; color: rgba(255,255,255,0.7); font-family: var(--accent-font); }
+        input { width: 100%; background: rgba(0, 10, 20, 0.8); border: 1px solid rgba(0, 242, 255, 0.2); border-left: 3px solid var(--neon-blue); color: #fff; padding: 8px; border-radius: 4px; font-family: monospace; box-sizing: border-box; }
+        input[type=range] { cursor: pointer; accent-color: var(--neon-blue); }
+
+        button {
+            width: 100%; padding: 12px; background: linear-gradient(145deg, rgba(0, 242, 255, 0.2), rgba(0, 0, 0, 0.4));
+            border: 1px solid var(--neon-blue); color: var(--neon-blue); font-family: var(--accent-font); cursor: pointer; border-radius: 6px; transition: 0.3s; margin-top: 10px;
+        }
+        button:hover { background: var(--neon-blue); color: #000; box-shadow: 0 0 20px var(--neon-blue); }
+
+        /* تفتأثيرات التصوير الجديدة */
+        #flash {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; opacity: 0; pointer-events: none; z-index: 200;
+        }
+        .capture-alert {
+            position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+            background: rgba(0, 242, 255, 0.9); color: #000; padding: 12px 25px;
+            border-radius: 50px; font-family: var(--accent-font); font-weight: 900;
+            display: none; z-index: 100; box-shadow: 0 0 20px var(--neon-blue);
+            font-size: 0.8rem; letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="flash"></div>
+<div id="capture-alert" class="capture-alert">📸 TARGET ACQUIRED: BENI SUEF CAPTURED!</div>
+
+<div id="brand-container">
+    <svg class="logo-svg" viewBox="0 0 100 100">
+        <ellipse cx="50" cy="50" rx="45" ry="18" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1" transform="rotate(-20 50 50)" />
+        <path d="M30 70 V30 L55 70 V30" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" />
+        <path d="M65 30 V70 M60 35 L65 30" fill="none" stroke="var(--neon-blue)" stroke-width="6" stroke-linecap="round" />
+    </svg>
+    <div class="team-name">Number 1</div>
+    <div class="team-slogan">Our Actions Speak For Themselves</div>
+</div>
+
+<div id="controls">
+    <div class="input-group"><label>Semi-major Axis (km)</label><input type="number" id="sma" value="9000"></div>
+    <div class="input-group"><label>Eccentricity (0-0.9)</label><input type="number" id="ecc" step="0.01" value="0.1"></div>
+    <div class="input-group"><label>Inclination (deg)</label><input type="number" id="inc" value="45"></div>
+    <div class="input-group"><label>RAAN (deg)</label><input type="number" id="raan" value="60"></div>
+    <div class="input-group"><label>Arg. Perigee (deg)</label><input type="number" id="argp" value="0"></div>
+    <hr style="border: 0; border-top: 1px solid rgba(0, 242, 255, 0.1); margin: 15px 0;">
+    <div class="input-group">
+        <label>Earth Rotation Speed</label>
+        <input type="range" id="rotSpeed" min="0" max="0.01" step="0.0001" value="0.0002">
+    </div>
+    <button onclick="updateOrbit()">Update Orbit</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+    let scene, camera, renderer, earth, orbitLine, cubeSat, clouds, sunLight, controls;
+    let beniSuefMarker;
+    const earthRadius = 6371;
+
+    // إحداثيات بني سويف
+    const B_SUEF_LAT = 29.0744;
+    const B_SUEF_LON = 31.0979;
+
+    function init() {
+        scene = new THREE.Scene();
+        
+        camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 1000000);
+        camera.position.set(20000, 15000, 20000); 
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+
+        const loader = new THREE.TextureLoader();
+        
+        // الأرض
+        const earthTexture = loader.load('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg');
+        const earthGeo = new THREE.SphereGeometry(earthRadius, 64, 64);
+        const earthMat = new THREE.MeshPhongMaterial({ map: earthTexture, shininess: 15 });
+        earth = new THREE.Mesh(earthGeo, earthMat);
+        scene.add(earth);
+
+        // إضافة نقطة بني سويف
+        addBeniSuefMarker();
+
+        // السحب
+        const cloudGeo = new THREE.SphereGeometry(earthRadius + 60, 64, 64);
+        const cloudTexture = loader.load('https://unpkg.com/three-globe/example/img/earth-clouds.png');
+        const cloudMat = new THREE.MeshLambertMaterial({ map: cloudTexture, transparent: true, opacity: 0.4 });
+        clouds = new THREE.Mesh(cloudGeo, cloudMat);
+        scene.add(clouds);
+
+        // إضاءة الشمس
+        const sunPos = new THREE.Vector3(-100000, 30000, -80000);
+        const sunSpriteMat = new THREE.SpriteMaterial({
+            map: loader.load('https://threejs.org/examples/textures/lensflare/lensflare0.png'),
+            color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending
+        });
+        const sunSprite = new THREE.Sprite(sunSpriteMat);
+        sunSprite.scale.set(60000, 60000, 1);
+        sunSprite.position.copy(sunPos);
+        scene.add(sunSprite);
+
+        sunLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        sunLight.position.copy(sunPos);
+        scene.add(sunLight);
+        scene.add(new THREE.AmbientLight(0x404040, 0.5));
+
+        // النجوم
+        const starGeo = new THREE.BufferGeometry();
+        const starPos = [];
+        for(let i=0; i<10000; i++) {
+            starPos.push((Math.random()-0.5)*500000, (Math.random()-0.5)*500000, (Math.random()-0.5)*500000);
+        }
+        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+        scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({color: 0xffffff, size: 2})));
+
+        // القمر الصناعي
+        const satGroup = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(300, 300, 300), new THREE.MeshStandardMaterial({ color: 0xaaaaaa, metalness: 0.8, roughness: 0.2 }));
+        satGroup.add(body);
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(1000, 250, 20), new THREE.MeshStandardMaterial({ color: 0x0055ff }));
+        panel.position.set(700, 0, 0); satGroup.add(panel);
+        const panel2 = panel.clone(); panel2.position.set(-700, 0, 0); satGroup.add(panel2);
+        cubeSat = satGroup;
+        scene.add(cubeSat);
+
+        updateOrbit();
+        animate();
+    }
+
+    function addBeniSuefMarker() {
+        const phi = (90 - B_SUEF_LAT) * (Math.PI / 180);
+        const theta = (B_SUEF_LON + 180) * (Math.PI / 180);
+
+        const x = -(earthRadius * Math.sin(phi) * Math.cos(theta));
+        const z = (earthRadius * Math.sin(phi) * Math.sin(theta));
+        const y = (earthRadius * Math.cos(phi));
+
+        const markerGeo = new THREE.SphereGeometry(120, 16, 16);
+        const markerMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+        beniSuefMarker = new THREE.Mesh(markerGeo, markerMat);
+        
+        beniSuefMarker.position.set(x, y, z);
+        const pointLight = new THREE.PointLight(0xff0000, 2, 1000);
+        beniSuefMarker.add(pointLight);
+
+        earth.add(beniSuefMarker);
+    }
+
+    function updateOrbit() {
+        if (orbitLine) scene.remove(orbitLine);
+        const a = parseFloat(document.getElementById('sma').value);
+        const e = parseFloat(document.getElementById('ecc').value);
+        const i = parseFloat(document.getElementById('inc').value) * (Math.PI/180);
+        const raan = parseFloat(document.getElementById('raan').value) * (Math.PI/180);
+        const argp = parseFloat(document.getElementById('argp').value) * (Math.PI/180);
+
+        const points = [];
+        for (let nu = 0; nu <= 360; nu += 1) {
+            const radNu = nu * (Math.PI/180);
+            const r = (a * (1 - e * e)) / (1 + e * Math.cos(radNu));
+            let x = (Math.cos(raan)*Math.cos(argp+radNu) - Math.sin(raan)*Math.sin(argp+radNu)*Math.cos(i)) * r;
+            let y = (Math.sin(raan)*Math.cos(argp+radNu) + Math.cos(raan)*Math.sin(argp+radNu)*Math.cos(i)) * r;
+            let z = (Math.sin(i)*Math.sin(argp+radNu)) * r;
+            points.push(new THREE.Vector3(x, z, y)); 
+        }
+        orbitLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: 0x00f2ff, transparent: true, opacity: 0.3 }));
+        scene.add(orbitLine);
+    }
+
+    let angle = 0;
+    let lastCaptureTime = 0;
+    const captureThreshold = 2500; // المسافة اللي عندها يبدأ يصور (ممكن تصغرها لزيادة الدقة)
+
+    function animate() {
+        requestAnimationFrame(animate);
+        
+        const rotationSpeed = parseFloat(document.getElementById('rotSpeed').value);
+        earth.rotation.y += rotationSpeed;
+        clouds.rotation.y += rotationSpeed * 1.2;
+        
+        angle += 0.005;
+
+        const a = parseFloat(document.getElementById('sma').value);
+        const e = parseFloat(document.getElementById('ecc').value);
+        const i = parseFloat(document.getElementById('inc').value) * (Math.PI/180);
+        const raan = parseFloat(document.getElementById('raan').value) * (Math.PI/180);
+        const argp = parseFloat(document.getElementById('argp').value) * (Math.PI/180);
+        
+        const r = (a * (1 - e * e)) / (1 + e * Math.cos(angle));
+        let xS = (Math.cos(raan)*Math.cos(argp+angle) - Math.sin(raan)*Math.sin(argp+angle)*Math.cos(i)) * r;
+        let yS = (Math.sin(raan)*Math.cos(argp+angle) + Math.cos(raan)*Math.sin(argp+angle)*Math.cos(i)) * r;
+        let zS = (Math.sin(i)*Math.sin(argp+angle)) * r;
+        
+        cubeSat.position.set(xS, zS, yS);
+        cubeSat.lookAt(0,0,0);
+
+        // --- منطق التصوير عند المرور فوق بني سويف ---
+        const targetPos = new THREE.Vector3();
+        beniSuefMarker.getWorldPosition(targetPos); // الحصول على موقع النقطة الحقيقي في الفضاء
+
+        const distance = cubeSat.position.distanceTo(targetPos);
+        const currentTime = Date.now();
+
+        // لو المسافة قريبة والوقت بين آخر صورة أكتر من 5 ثواني
+        if (distance < captureThreshold && currentTime - lastCaptureTime > 5000) {
+            triggerCapture();
+            lastCaptureTime = currentTime;
+        }
+        
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
+    function triggerCapture() {
+        const flash = document.getElementById('flash');
+        const alert = document.getElementById('capture-alert');
+        
+        // إظهار الفلاش
+        flash.style.opacity = '1';
+        alert.style.display = 'block';
+        
+        setTimeout(() => {
+            flash.style.transition = 'opacity 0.6s';
+            flash.style.opacity = '0';
+        }, 50);
+
+        setTimeout(() => {
+            alert.style.display = 'none';
+            flash.style.transition = 'none';
+        }, 2500);
+
+        console.log("📸 CAPTURED: Beni Suef Targeted!");
+    }
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    init();
+</script>
+</body>
+</html>
